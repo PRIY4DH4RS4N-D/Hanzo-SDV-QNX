@@ -2,6 +2,8 @@
 
 # HANZO SDV
 
+[![MIT License](https://img.shields.io/badge/License-MIT-b91c36.svg)](LICENSE)
+
 **[Download the 2:54 hackathon demo](https://github.com/PRIY4DH4RS4N-D/Hanzo-SDV-QNX/raw/refs/heads/main/docs/media/HANZO-SDV-QNX.mp4)** · [English captions](docs/media/HANZO-SDV-QNX.srt) · [30-second terminal replay](docs/media/HANZO-SDV-Terminal-30s.mp4) · [Results](#validation) · [Build](#build-and-run)
 
 What happens when a vehicle update fails while the cockpit is running? HANZO lets you install a simulated performance update, inject a faulty patch and watch the QNX supervisor restore the last working limits. A separate C++ process runs object detection on recorded road video on the same Raspberry Pi 4.
@@ -157,5 +159,9 @@ Select **Assist → Road footage → Full screen** for the detector. Open **Heal
 | [Media](docs/media) · [Validation](docs/validation) | Submission videos, captions, screenshots, logs and annotated output |
 
 [Detailed cockpit manual](docs/cockpit.md) · [Feature guide](docs/cockpit-features.md) · [Perception guide](visiondrive/README.md)
+
+## License
+
+The original HANZO SDV software and documentation are available under the [MIT License](LICENSE). Third-party assets and dependencies retain their respective licenses.
 
 Road footage comes from [Choi Kwang-mo’s Wonju drive](https://commons.wikimedia.org/wiki/File:2020-04-16_원주시_도로주행.webm) under CC0. The [model script](visiondrive/fetch-model.ps1) retrieves the pretrained quantized detector. See the [Barlow font license](assets/Barlow-OFL.txt). The QNX SDK and target runtime are external dependencies.
