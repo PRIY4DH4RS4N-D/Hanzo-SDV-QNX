@@ -125,6 +125,19 @@ static void test_intro_handoff_and_traffic(const CorexStatus *status)
     static uint32_t dashboard[COCKPIT_W*COCKPIT_HGT];
     memcpy(dashboard,pixels,sizeof(dashboard));
     ui.launch_stage = 1;
+    if (cx_prepare_intro()) {
+        // Adjacent display times must not hold the same studio image.
+        for (int i=0;i<2;++i) {
+            static uint32_t previous[1024*468];
+            ui.launch_time=i?11.4f:7.4f;
+            cx_draw(pixels,&ui,status,1,motion);
+            memcpy(previous,pixels+66*1024,sizeof(previous));
+            ui.launch_time+=1.f/60;
+            cx_draw(pixels,&ui,status,1,motion);
+            assert(memcmp(previous,pixels+66*1024,sizeof(previous))!=0);
+        }
+        puts("PASS native flank and rear subframe motion");
+    }
     ui.launch_time = CX_INTRO_SECONDS;
     cx_draw(pixels,&ui,status,1,motion);
     assert(ui.spots_count==1 && ui.spots[0].action==CX_SKIP);

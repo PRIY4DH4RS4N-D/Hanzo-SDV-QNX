@@ -367,7 +367,7 @@ static unsigned char *read_animation(const char *path, size_t size)
     return data;
 }
 
-static int road_coupe(uint32_t *p, float camera, unsigned light)
+static unsigned char *road_frames(void)
 {
     static unsigned char *frames;
     static int attempted;
@@ -376,6 +376,12 @@ static int road_coupe(uint32_t *p, float camera, unsigned light)
         const char *path=getenv("HANZO_ROAD_COUPE");
         frames=read_animation(path ? path : "road-coupe.rgba",25*260*170*4);
     }
+    return frames;
+}
+
+static int road_coupe(uint32_t *p, float camera, unsigned light)
+{
+    const unsigned char *frames=road_frames();
     if (!frames) return 0;
     int index=(int)roundf(12+camera/.006f);
     if (index<0 || index>=25) return 0;

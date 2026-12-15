@@ -14,5 +14,7 @@ qcc -Vgcc_ntoaarch64le -std=c11 -O2 -Wall -Wextra -Werror -Iinclude ^
 copy /y scripts\run-cockpit.sh build\cockpit\run-cockpit.sh >nul || exit /b 1
 copy /y assets\Barlow-OFL.txt build\cockpit\Barlow-OFL.txt >nul || exit /b 1
 copy /y assets\studio\hanzo-hd.rgb build\cockpit\hanzo-hd.rgb >nul || exit /b 1
+copy /y assets\studio\flank.rgb build\cockpit\flank.rgb >nul || exit /b 1
+copy /y assets\studio\tail.rgb build\cockpit\tail.rgb >nul || exit /b 1
 copy /y assets\studio\road-coupe.rgba build\cockpit\road-coupe.rgba >nul || exit /b 1
 echo HANZO SDV QNX ARM64 bundle built in build\cockpit.

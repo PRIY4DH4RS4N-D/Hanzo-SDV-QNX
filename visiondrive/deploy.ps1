@@ -27,7 +27,7 @@ if ($LASTEXITCODE) { throw 'VisionDrive binary/model transfer failed' }
 
 scp @scpOpts $inputs[2] "${Target}:~/$RemoteFolder/road.mp4"
 if ($LASTEXITCODE) { throw 'Road video transfer failed' }
-$animations = @{'hanzo-hd.rgb'=97320960; 'road-coupe.rgba'=4420000}
+$animations = @{'hanzo-hd.rgb'=97320960; 'road-coupe.rgba'=4420000; 'flank.rgb'=46006272; 'tail.rgb'=46006272}
 foreach ($name in $animations.Keys) {
     $asset = Join-Path $root "assets/studio/$name"
     if ((Get-Item $asset).Length -ne $animations[$name]) { throw "Incomplete Blender animation $name" }

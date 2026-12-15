@@ -96,18 +96,20 @@ static int present(CockpitScreen *screen, const uint32_t *pixels)
         screen_get_buffer_property_iv(buffers[0], SCREEN_PROPERTY_STRIDE, &stride) != 0)
         return -1;
 
-    if (screen->offset[0] || screen->offset[1])
-        memset(address, 0, (size_t)stride * screen->buffer_size[1]);
-    for (int y = 0; y < COCKPIT_HGT; ++y) {
-        unsigned char *row = (unsigned char *)address + (y + screen->offset[1]) * stride + screen->offset[0] * 4;
-        for (int x = 0; x < COCKPIT_W; ++x) {
-            uint32_t color = *pixels++;
-            *row++ = (unsigned char)color;
-            *row++ = (unsigned char)(color >> 8);
-            *row++ = (unsigned char)(color >> 16);
-            *row++ = 255;
-        }
+    // Clear letterbox margins only. Screen uses little-endian BGRA.
+    int left=screen->offset[0]*4, top=screen->offset[1];
+    unsigned char *row=address;
+    if (top) memset(row,0,(size_t)top*stride);
+    row+=top*stride;
+    for (int y=0;y<COCKPIT_HGT;++y,row+=stride) {
+        memset(row,0,left);
+        uint32_t *dest=(uint32_t *)(row+left);
+        for (int x=0;x<COCKPIT_W;++x) dest[x]=pixels[x]|0xff000000u;
+        pixels+=COCKPIT_W;
+        memset(row+left+4*COCKPIT_W,0,4*(screen->buffer_size[0]-COCKPIT_W)-left);
     }
+    int bottom=screen->buffer_size[1]-COCKPIT_HGT-top;
+    if (bottom) memset(row,0,(size_t)bottom*stride);
     return screen_post_window(screen->window, buffers[0], 1, dirty, 0);
 }
 
@@ -258,6 +260,7 @@ int main(int argc, char **argv)
 
     signal(SIGINT, stop);
     signal(SIGTERM, stop);
+    printf("Intro source: %s\n",cx_prepare_intro()?"native 1024x468":"studio fallback");
     cx_audio_start(&audio);
     printf("Screen %dx%d, buffer %dx%d\n", screen.display_size[0], screen.display_size[1],
            screen.buffer_size[0], screen.buffer_size[1]);
@@ -274,7 +277,8 @@ int main(int argc, char **argv)
     uint64_t save_after = 0;
     unsigned saved_revision = ui.revision;
     unsigned tour_screen = 0;
-    unsigned measured_frames = 0;
+    unsigned measured_frames = 0, shot_frames[2]={0,0};
+    uint64_t shot_first[2]={0,0},shot_last[2]={0,0},shot_gap[2]={0,0};
     int measured = 0;
     int connected = 0;
     CorexStatus status = {0};
@@ -321,11 +325,23 @@ int main(int argc, char **argv)
                 perror("posting the cockpit frame");
                 goto cleanup;
             }
+            if (!measured && ui.launch_stage==1 && ui.launch_time>=5.7f &&
+                ui.launch_time<CX_INTRO_SECONDS-CX_INTRO_DISSOLVE) {
+                int shot=ui.launch_time>=9.75f;
+                uint64_t posted=corex_now();
+                if (!shot_frames[shot]++) shot_first[shot]=posted;
+                else if (posted-shot_last[shot]>shot_gap[shot]) shot_gap[shot]=posted-shot_last[shot];
+                shot_last[shot]=posted;
+            }
             next_draw += frame_period;
             if (next_draw <= now) next_draw = now + frame_period;
             if (!measured && now - started >= CX_INTRO_SECONDS * 1000000u) {
                 printf("Display cadence %.1f fps over the first 15 seconds\n",
                        measured_frames * 1000000.0 / (double)(now - started));
+                fflush(stdout);
+                for (int i=0;i<2;++i) if (shot_last[i]>shot_first[i])
+                    printf("%s shot %.1f fps, longest post gap %.1f ms\n",i?"Rear":"Side",
+                           (shot_frames[i]-1)*1000000.0/(shot_last[i]-shot_first[i]),shot_gap[i]/1000.0);
                 fflush(stdout);
                 measured = 1;
             }

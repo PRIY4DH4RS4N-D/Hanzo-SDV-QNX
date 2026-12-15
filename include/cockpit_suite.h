@@ -93,6 +93,7 @@ int cx_hit(const CockpitSuite *ui, int x, int y);
 CxCommand cx_pointer(CockpitSuite *ui, int event, int x, int y, const CorexStatus *status);
 CxCommand cx_key(CockpitSuite *ui, int key, int reverse, const CorexStatus *status);
 void cx_pinch(CockpitSuite *ui, float ratio, float twist);
+int cx_prepare_intro(void);
 void cx_draw(uint32_t *pixels, CockpitSuite *ui, const CorexStatus *status,
              int connected, CockpitMotion motion);
 

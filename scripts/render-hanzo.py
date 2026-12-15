@@ -82,6 +82,28 @@ bpy.ops.object.camera_add()
 cam = scene.camera = bpy.context.object
 cam.data.lens = 43
 scene.render.use_persistent_data = True
+if "--intro" in sys.argv:
+    # Native cockpit width. Bake the red light into reflections, not a pixel mask.
+    scene.render.resolution_x, scene.render.resolution_y = 1024, 468
+    scene.world.color = (.045,.012,.019)
+    scene.cycles.samples = 12
+    bpy.data.objects["Plane"].data.materials[0] = finish((.035,.005,.009),.53,.29)
+    lights = [obj.data for obj in scene.objects if obj.type == "LIGHT"]
+    lights[1].color = (1,.68,.63)
+    lights[2].color = (1,.13,.1)
+    for name,start,end in [("flank",64,72),("tail",95,100.52)]:
+        with (root/"assets/studio"/(name+".rgb")).open("wb") as stream:
+            for n in range(32):
+                t = n/31
+                angle = 1.02 + (start+(end-start)*t)*math.tau/120
+                radius = 7.95-.37*t if name=="flank" else 7.15+.6*t
+                cam.location = (radius*math.sin(angle),-radius*math.cos(angle),2.15+.5*t)
+                cam.rotation_euler = (Vector((0,0,.53))-cam.location).to_track_quat("-Z","Y").to_euler()
+                scene.render.filepath = str(out/f"{name}-{n:02}.png")
+                bpy.ops.render.render(write_still=True)
+                with Image.open(scene.render.filepath) as image:
+                    stream.write(image.convert("RGB").tobytes())
+    sys.exit(0)
 if "--road" in sys.argv:
     scene.render.film_transparent = True
     scene.render.image_settings.color_mode = "RGBA"

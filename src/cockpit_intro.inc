@@ -1,4 +1,47 @@
-/* The opening and the studio share the same projected vehicle mesh. */
+// Native-width Blender shots. Load before starting the clock so SD reads
+// never consume a camera move. The existing turntable remains a fallback.
+enum { SHOT_H=468, SHOT_COUNT=32, SHOT_BYTES=COCKPIT_W*SHOT_H*3 };
+static unsigned char *read_animation(const char *path, size_t size);
+static unsigned char *shots[2];
+static unsigned char *road_frames(void);
+
+int cx_prepare_intro(void)
+{
+    const char *studio=getenv("HANZO_STUDIO");
+    const char *names[]={"flank.rgb","tail.rgb"};
+    const char *slash=studio?strrchr(studio,'/'):NULL;
+    const char *back=studio?strrchr(studio,92):NULL;
+    if (back && (!slash || back>slash)) slash=back;
+    for (int i=0;i<2;++i) {
+        char path[1024];
+        int n=snprintf(path,sizeof(path),"%.*s%s",slash?(int)(slash-studio+1):0,studio?studio:"",names[i]);
+        if (!shots[i] && n>0 && (size_t)n<sizeof(path))
+            shots[i]=read_animation(path,SHOT_COUNT*SHOT_BYTES);
+    }
+    (void)road_frames();
+    return shots[0] && shots[1];
+}
+
+static uint32_t film_rgb(const unsigned char *p)
+{
+    return (p[0]<<16)|(p[1]<<8)|p[2];
+}
+
+static void film_shot(uint32_t *p,int shot,float progress,float light)
+{
+    float sample=progress*(SHOT_COUNT-1);
+    int index=(int)sample;
+    unsigned mix=(unsigned)((sample-index)*256);
+    unsigned gain=(unsigned)(light*256);
+    const unsigned char *a=shots[shot]+index*SHOT_BYTES;
+    const unsigned char *b=index<SHOT_COUNT-1?a+SHOT_BYTES:a;
+    uint32_t *out=p+((COCKPIT_HGT-SHOT_H)/2)*COCKPIT_W;
+    for (int k=0;k<SHOT_BYTES;k+=3) {
+        uint32_t color=weather_color(film_rgb(a+k),film_rgb(b+k),mix);
+        *out++=gain==256?color:weather_color(0x080305,color,gain);
+    }
+}
+
 static float film_ease(float t)
 {
     t = fminf(1, fmaxf(0,t));
@@ -71,7 +114,10 @@ static void cinema_title(uint32_t *p, float time)
     const float scale=.23f+.77f*arrive;
     const unsigned solid=a15(film_ease((time-1.05f)/.8f));
     rect(p,0,0,1024,600,0x080305);
-    if (solid<15) studio_frame(p,3.7f+time*.9f,(Rect){0,64,1024,470});
+    if (solid<15) {
+        if (shots[0]) film_shot(p,0,film_ease(time/1.85f),1);
+        else studio_frame(p,3.7f+time*.9f,(Rect){0,64,1024,470});
+    }
     int sweep=(int)(time*566)-670;
     for (int y=0;y<600;++y) {
         int sy=289+(int)((y-289)*scale);
@@ -182,34 +228,34 @@ static void suite_intro(uint32_t *p, CockpitSuite *ui)
     static uint32_t film[COCKPIT_W*COCKPIT_HGT];
     const float time=ui->launch_time;
     const float cut=CX_INTRO_SECONDS-CX_INTRO_DISSOLVE;
-    const float dissolve=film_ease((time-cut)/CX_INTRO_DISSOLVE);
+    const float dissolve=time>=CX_INTRO_SECONDS?1:film_ease(((time-cut)/CX_INTRO_DISSOLVE-.48f)/.52f);
     uint32_t *frame=time>cut ? film : p;
     if (time<3.4f) {
         cinema_title(frame,time);
     } else if (time<5.7f) {
         cinema_car(frame,ui);
-        unsigned dim=a15(film_ease((time-5.32f)/.38f));
-        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x080305,dim);
+        unsigned dim=(unsigned)(256*film_ease((time-5.32f)/.38f));
+        if (dim) for (int j=0;j<1024*600;++j) frame[j]=weather_color(frame[j],0x080305,dim);
     } else {
-        // Track along the flank, hold the door, then cut to the rear lamps.
-        float side=film_ease((time-5.7f)/3.45f);
-        float rear=film_ease((time-9.75f)/3.65f);
-        float phase=(time<9.75f ? 62+14*side : 92+9*rear)/15.f;
-        int width=1024-(int)(570*dissolve);
-        int height=width*352/768;
-        int cy=300+(int)(134*dissolve);
-        rect(frame,0,0,1024,600,0x080305);
-        if (!studio_frame(frame,phase,(Rect){512-width/2,cy-height/2,width,height}))
-            cinema_car(frame,ui);
+        int rear=time>=9.75f;
+        float travel=rear?film_ease((time-9.75f)/(cut-9.75f)):film_ease((time-5.7f)/4.05f);
         float light=film_ease((time-5.7f)/.6f)*film_ease(fabsf(time-9.75f)/.42f);
-        unsigned dim=a15(1-light);
-        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x080305,dim);
-    }
-        if (time>=5.7f && time<cut) {
-            float show=film_ease((time-6)/.5f)*film_ease((cut-time)/.6f);
-            center(frame,512,24,NORMAL,blend(0x080305,0xff4651,a15(show)),
-                   time<9.75f?"H A N Z O    /    S D V":"P O W E R E D   B Y   Q N X");
+        // Dip through burgundy instead of shrinking a rectangle over the road car.
+        light*=1-film_ease((time-cut)/(.48f*CX_INTRO_DISSOLVE));
+        rect(frame,0,0,1024,600,0x080305);
+        if (light>0 && shots[rear]) film_shot(frame,rear,travel,light);
+        else if (light>0) {
+            float phase=(rear?95+5.52f*travel:64+8*travel)/15.f;
+            if (!studio_frame(frame,phase,(Rect){0,66,1024,468})) cinema_car(frame,ui);
+            unsigned gain=(unsigned)(light*256);
+            for (int j=0;j<1024*600;++j) frame[j]=weather_color(0x080305,frame[j],gain);
         }
+        if (time<cut) {
+            float show=light*film_ease((time-6)/.5f)*film_ease((cut-time)/.6f);
+            center(frame,512,24,NORMAL,weather_color(0x080305,0xff4651,(unsigned)(256*show)),
+                   rear?"P O W E R E D   B Y   Q N X":"H A N Z O    /    S D V");
+        }
+    }
     rect(frame,28,573,790,2,0x522132);
     rect(frame,28,573,(int)(790*time/CX_INTRO_SECONDS),2,0xff3040);
     suite_button(frame,ui,(Rect){874,548,132,43},"Skip intro",CX_SKIP,0,0);

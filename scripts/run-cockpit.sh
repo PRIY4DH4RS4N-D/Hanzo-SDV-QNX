@@ -9,7 +9,7 @@ if [ "${1:-}" = "--install" ]; then
     destination="$HOME/HANZO-SDV"
     mkdir -p "$destination"
     if [ "$base" != "$destination" ]; then
-        for file in corex-service corex-cockpit run-cockpit.sh hanzo-hd.rgb road-coupe.rgba; do
+        for file in corex-service corex-cockpit run-cockpit.sh hanzo-hd.rgb flank.rgb tail.rgb road-coupe.rgba; do
             cp "$base/$file" "$destination/.$file.new"
             chmod 755 "$destination/.$file.new"
             mv -f "$destination/.$file.new" "$destination/$file"
