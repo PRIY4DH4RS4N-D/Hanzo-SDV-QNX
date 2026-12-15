@@ -4,7 +4,7 @@ Modular C++17 edge-AI ADAS perception pipeline integrated with the **HANZO SDV**
 
 ## Implemented Features
 
-1. **Object Detection (`src/detector.cpp`)**: Uses `dlopen` on `libtensorflowlite_c.so` with the pretrained, pre-quantized UINT8 **COCO SSD MobileNet v1** model (`detect.tflite`) for `person`, `bicycle`, `car`, `motorcycle`, `bus`, `truck`, `traffic_light`, and `stop_sign` (no training or quantization performed).
+1. **Object Detection (`src/detector.cpp`)**: Uses `dlopen` on `/usr/lib/libtensorflow-lite.so` with the pretrained, pre-quantized UINT8 **COCO SSD MobileNet v1** model (`detect.tflite`) for `person`, `bicycle`, `car`, `motorcycle`, `bus`, `truck`, `traffic_light`, and `stop_sign` (no training or quantization performed).
 2. **SORT + ByteTrack Tracking (`src/tracker.cpp`)**: Constant-velocity Kalman prediction + two-stage ByteTrack IoU association (high-confidence `>= 0.45`, low-confidence `0.25..0.45`) for persistent track IDs and motion classification (`Approaching`, `Receding`, `Crossing`, `Stationary`).
 3. **Lane, Road-Edge, Drivable-Area & Unknown Obstacle (`src/lane_detector.cpp`)**: Pure C++17 gradient + color-mask lane fitting with temporal smoothing, lane-departure detection, drivable-corridor consistency, and clustering of unmodeled road obstacles.
 4. **Traffic Sign & Signal Awareness (`src/detector.cpp`, `src/adas_analyzer.cpp`)**: Combines COCO `stop_sign` / `traffic_light` detections with fast red/yellow regulatory & warning sign candidate detection.
@@ -16,7 +16,7 @@ Modular C++17 edge-AI ADAS perception pipeline integrated with the **HANZO SDV**
 
 - **Windows SDK**: `C:\QNX\workspace` (`qnxsdp-env.bat`), QNX SDP 8.0 `qcc`/`q++ -Vgcc_ntoaarch64le` (GCC 12.2.0).
 - **QNX Target Libraries**: `libscreen.so`, `libsocket.so`, `libm.so`, `libz.so`, `libjpeg.so`, `libpng16.so`, `libcam.so`.
-- **Target Runtime Dependencies (on Pi 4)**: `ffmpeg` (for MP4 decode/encode) and `libtensorflowlite_c.so` (loaded dynamically via `dlopen`). Neither is bundled in the Windows QNX sysroot.
+- **Target Runtime Dependencies (on Pi 4)**: `ffmpeg` (for MP4 decode/encode) and `/usr/lib/libtensorflow-lite.so` (loaded dynamically via `dlopen`). Neither is bundled in the Windows QNX sysroot.
 - **Pi 4 Wi-Fi SSH**: Replace `PI_ADDRESS` with the board address. The tested connection uses `-m hmac-sha2-256` (SSH) / `-o MACs=hmac-sha2-256` (SCP).
 
 ## Build from Windows PowerShell

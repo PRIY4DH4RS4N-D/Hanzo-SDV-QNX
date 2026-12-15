@@ -1,0 +1,20 @@
+{"speed_tenths":660,"charge":78,"temp_c":34,"state":1,"package":0,"outputs":0,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":660,"charge":78,"temp_c":34,"state":1,"package":1,"outputs":0,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":1,"outputs":0,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":3,"outputs":0,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":0,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":1,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":3,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":7,"drift":0,"isolated":0,"rejected":0}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":7,"drift":0,"isolated":1,"rejected":1}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":7,"drift":0,"isolated":0,"rejected":1}
+{"speed_tenths":740,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":7,"drift":0,"isolated":0,"rejected":1}
+{"speed_tenths":400,"charge":78,"temp_c":34,"state":1,"package":5,"outputs":7,"drift":18,"isolated":0,"rejected":1}
+PASS scenario=0 state=1 zones=0x0f speed=66.0 km/h
+PASS scenario=1 state=2 zones=0x0f speed=0.0 km/h
+PASS scenario=2 state=3 zones=0x0b speed=0.0 km/h
+PASS scenario=3 state=4 zones=0x0f speed=28.0 km/h
+PASS scenario=0 state=1 zones=0x0f speed=66.0 km/h
+PASS adaptive cruise settles at 38.0 km/h
+PASS reverse blocked while moving
+PASS Sport drive reaches 92.0 km/h

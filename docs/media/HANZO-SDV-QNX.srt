@@ -1,0 +1,111 @@
+1
+00:00:01,080 --> 00:00:06,074
+We're launching Hanzo S D V on a Raspberry Pi four, running Q N X eight.
+
+2
+00:00:09,080 --> 00:00:14,594
+What happens when a software update changes the way a vehicle drives, and the next update fails?
+
+3
+00:00:16,080 --> 00:00:22,758
+Watch the speed target, the zone signals, and the recovery decisions. All three run locally on the Pi.
+
+4
+00:00:23,080 --> 00:00:29,583
+Here, a simulated vehicle sends speed, battery and drive status to the cockpit through a Q N X supervisor.
+
+5
+00:00:31,080 --> 00:00:34,449
+Now we switch from simulation to recorded road footage.
+
+6
+00:00:36,080 --> 00:00:41,773
+The Pi decodes the video and runs a pre-trained, eight bit Mobile Net detector with TensorFlow Lite.
+
+7
+00:00:44,080 --> 00:00:51,913
+Look at the boxes around traffic. Track identifiers connect detections across frames, so we can estimate relative motion.
+
+8
+00:00:52,080 --> 00:00:56,339
+The lane estimates can drift. These alerts are experimental.
+
+9
+00:00:57,080 --> 00:00:59,919
+The panel reports inference time and throughput.
+
+10
+00:01:00,080 --> 00:01:05,484
+Watch the drive target. Installing slot B raises it by eight kilometres per hour.
+
+11
+00:01:06,080 --> 00:01:11,074
+We inject a bad patch. The health check fails and restores the working limits.
+
+12
+00:01:12,080 --> 00:01:16,984
+Switching profiles changes seat, climate, sound and lighting settings together.
+
+13
+00:01:18,080 --> 00:01:24,920
+The central service routes commands to simulated lights, wipers and seat controls. Watch each state change.
+
+14
+00:01:25,080 --> 00:01:30,593
+Now we inject thermal stress. The twin compares the model with the rising test temperature.
+
+15
+00:01:32,080 --> 00:01:34,264
+The supervisor limits power.
+
+16
+00:01:36,080 --> 00:01:43,318
+A simulated spoofed message triggers isolation. The rejected message count increases while local control stays available.
+
+17
+00:01:44,080 --> 00:01:48,294
+What if a zone stops responding? We interrupt its heartbeat.
+
+18
+00:01:49,080 --> 00:01:52,654
+The telemetry page lets us follow the response and recovery.
+
+19
+00:01:54,080 --> 00:01:56,659
+Diagnostics retain the fault history.
+
+20
+00:01:57,080 --> 00:02:02,773
+Back in simulation, we introduce an obstacle, then shift the vehicle away from the lane centre.
+
+21
+00:02:05,080 --> 00:02:07,549
+This page models driver fatigue.
+
+22
+00:02:08,080 --> 00:02:12,443
+The rotating vehicle opens into an exploded view to reveal the components underneath.
+
+23
+00:02:15,080 --> 00:02:20,753
+In the parking simulation, the car approaches a bay. An obstruction pauses the manoeuvre.
+
+24
+00:02:22,080 --> 00:02:25,369
+When we clear the path, the car finishes parking.
+
+25
+00:02:29,080 --> 00:02:33,824
+Offline navigation, traffic scenarios and media share the same interface.
+
+26
+00:02:36,080 --> 00:02:41,003
+Separate controls manage cabin comfort, driving preferences and body functions.
+
+27
+00:02:42,080 --> 00:02:47,163
+Profiles, connectivity and software settings sit alongside the vehicle services.
+
+28
+00:02:48,080 --> 00:02:53,619
+That's Hanzo. Local perception and a recoverable vehicle simulation on Q N X.

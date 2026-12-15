@@ -1,0 +1,13 @@
+QNX 8.0.0 RaspberryPi4B
+e4b118e5e4531945de2e659742c7c590f7536f8d0ed26d135abcfe83b4779d13  detect.tflite
+8471e38570625020ed7f731f197f8c22c79c38640dcc67c258bb4533845a7aee  road.mp4
+ffmpeg version 8.0 Copyright (c) 2000-2025 the FFmpeg developers
+/usr/lib/libtensorflow-lite.so
+PASS scenario=0 state=1 zones=0x0f speed=66.0 km/h
+PASS scenario=1 state=2 zones=0x0f speed=0.0 km/h
+PASS scenario=2 state=3 zones=0x0b speed=0.0 km/h
+PASS scenario=3 state=4 zones=0x0f speed=28.0 km/h
+PASS scenario=0 state=1 zones=0x0f speed=66.0 km/h
+PASS adaptive cruise settles at 38.0 km/h
+PASS reverse blocked while moving
+PASS Sport drive reaches 92.0 km/h
