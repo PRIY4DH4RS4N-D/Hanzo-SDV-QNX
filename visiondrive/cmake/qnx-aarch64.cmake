@@ -1,0 +1,7 @@
+set(CMAKE_SYSTEM_NAME QNX)
+set(CMAKE_SYSTEM_PROCESSOR aarch64le)
+
+set(CMAKE_C_COMPILER qcc)
+set(CMAKE_CXX_COMPILER q++)
+set(CMAKE_C_FLAGS_INIT "-Vgcc_ntoaarch64le")
+set(CMAKE_CXX_FLAGS_INIT "-Vgcc_ntoaarch64le")

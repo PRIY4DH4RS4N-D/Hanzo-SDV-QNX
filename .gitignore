@@ -1,0 +1,6 @@
+/build/
+/VLSID-main/
+/.vscode/
+__pycache__/
+*.log
+*.blend1
