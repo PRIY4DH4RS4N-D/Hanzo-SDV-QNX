@@ -32,7 +32,28 @@ static void cinema_motes(uint32_t *p, float time, unsigned strength)
         if ((unsigned)x>=COCKPIT_W) continue;
         uint32_t base = p[y*COCKPIT_W+x];
         unsigned glow = (unsigned)(4*phase*(1-phase)*strength);
-        rect(p,x,y,1+i%3,1+i%2,blend(base,0x9dedff,glow));
+        rect(p,x,y,1+i%3,1+i%2,blend(base,0xff3548,glow));
+    }
+}
+
+// Split H blades close around the illuminated crossbar.
+static void hanzo_emblem(uint32_t *p,float t,float fade)
+{
+    float lock=film_ease((t-.38f)/.96f);
+    int gap=26+(int)(185*(1-lock));
+    for (int y=-32;y<=32;++y) {
+        int x=512-y/3;
+        unsigned shine=a15(1-fabsf(y+42-55*(t-1))/17);
+        uint32_t red=blend(0xb4021a,0xff3340,a15(.5f-y/64.f));
+        uint32_t metal=blend(0x080305,blend(red,0xffd6c8,shine),a15(fade));
+        for (int side=-1;side<=1;side+=2) {
+            rect(p,x+side*gap-8,136+y,16,1,metal);
+            rect(p,x+side*(gap+14)-2,136+y,4,1,metal);
+        }
+        if (abs(y)<6 && lock>.85f) {
+            int w=(int)(22*film_ease((t-1.12f)/.36f));
+            rect(p,x-w,136+y,2*w,1,metal);
+        }
     }
 }
 
@@ -49,8 +70,8 @@ static void cinema_title(uint32_t *p, float time)
     const float fade=film_ease(time/.25f)*film_ease((3.4f-time)/.55f);
     const float scale=.23f+.77f*arrive;
     const unsigned solid=a15(film_ease((time-1.05f)/.8f));
-    rect(p,0,0,1024,600,0x050910);
-    if (solid<15) studio_frame(p,time*3,(Rect){0,64,1024,470});
+    rect(p,0,0,1024,600,0x080305);
+    if (solid<15) studio_frame(p,3.7f+time*.9f,(Rect){0,64,1024,470});
     int sweep=(int)(time*566)-670;
     for (int y=0;y<600;++y) {
         int sy=289+(int)((y-289)*scale);
@@ -59,18 +80,19 @@ static void cinema_title(uint32_t *p, float time)
             int sx=512+(int)((x-512)*scale);
             unsigned coverage=mask[sy*1024+sx]&255;
             uint32_t *pixel=p+y*1024+x;
-            if (!coverage) { *pixel=0x050910; continue; }
-            uint32_t metal=blend(0x87b4c7,0xf1ffff,a15(1-fabsf(y-262.f)/135.f));
+            if (!coverage) { *pixel=0x080305; continue; }
+            uint32_t metal=blend(0xff464a,0xfff6ee,a15(1-fabsf(y-262.f)/135.f));
             uint32_t fill=blend(*pixel,metal,solid);
             fill=blend(fill,0xffffff,a15(1-abs(x-shine)/65.f));
-            *pixel=blend(0x050910,fill,a15(fade*coverage/255.f));
+            *pixel=blend(0x080305,fill,a15(fade*coverage/255.f));
         }
     }
+    hanzo_emblem(p,time,fade);
     unsigned accent=a15(arrive*fade);
-    int span=(int)(236*arrive);
-    rect(p,512-span,212,2*span,3,blend(0x050910,0x68edee,accent));
-    rect(p,512-span,355,2*span,3,blend(0x050910,0x68edee,accent));
-    center(p,512,379,NORMAL,blend(0x050910,0xe5fbff,accent),"P O W E R E D   B Y   Q N X");
+    int span=(int)(248*arrive);
+    rect(p,512-span,212,2*span,3,blend(0x080305,0xff192d,accent));
+    rect(p,512-span,355,2*span,3,blend(0x080305,0xff192d,accent));
+    center(p,512,379,NORMAL,blend(0x080305,0xff4a51,accent),"P O W E R E D   B Y   Q N X");
     cinema_motes(p,time,accent/2);
 }
 
@@ -80,14 +102,14 @@ static void cinema_stage(uint32_t *p, float time, float light)
     int sweep = 508+(int)(312*sinf(time*.88f));
     for (int y=0; y<600; ++y) {
         float horizon = fmaxf(0,1-abs(y-360)/300.f);
-        uint32_t base = weather_color(ink,0x112c38,(unsigned)(105*horizon*light));
+        uint32_t base = weather_color(ink,0x510613,(unsigned)(105*horizon*light));
         int reach = 175+(int)(260*horizon);
         rect(p,0,y,1024,1,base);
         int left = fmaxf(0,sweep-reach), right = fminf(1024,sweep+reach);
         float inv = 1.f/reach, intensity = light*horizon*104;
         for (int x=left; x<right; ++x) {
             float falloff = 1-abs(x-sweep)*inv;
-            p[y*COCKPIT_W+x] = weather_color(base,0x236578,(unsigned)(intensity*falloff*falloff));
+            p[y*COCKPIT_W+x] = weather_color(base,0xad1528,(unsigned)(intensity*falloff*falloff));
         }
     }
 }
@@ -147,7 +169,7 @@ static void cinema_car(uint32_t *p, const CockpitSuite *ui)
     int contact = shot.origin.y + (int)(shot.scale*(4+104*sinf(shot.pitch)*fabsf(cosf(shot.yaw))));
     coupe_contact_shadow(p,(Point){512,contact},(int)(shot.scale*64),(int)(shot.scale*8));
     render_vehicle(p,&coupe_mesh,ui,shot);
-    cinema_bloom(p,259,time<8.8f?0x93ecff:0xff312e);
+    cinema_bloom(p,259,time<8.8f?0xffe9db:0xff312e);
     cinema_motes(p,time,a15(glow*.47f));
     for (int i=0; i<3; ++i) {
         float fade = film_ease((time-3.4f)/.8f);
@@ -167,28 +189,29 @@ static void suite_intro(uint32_t *p, CockpitSuite *ui)
     } else if (time<5.7f) {
         cinema_car(frame,ui);
         unsigned dim=a15(film_ease((time-5.32f)/.38f));
-        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x050910,dim);
+        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x080305,dim);
     } else {
-        // Camera samples start at 1.02 radians. Frame 101 faces the rear.
-        float phase;
-        if (time<7.65f) {
-            float side=film_ease((time-5.7f)/1.95f);
-            phase=(58+43*side)/15.f;
-        } else {
-            float travel=film_ease((time-7.65f)/(cut-7.65f));
-            phase=101.f/15.f+8*travel;
-        }
+        // Track along the flank, hold the door, then cut to the rear lamps.
+        float side=film_ease((time-5.7f)/3.45f);
+        float rear=film_ease((time-9.75f)/3.65f);
+        float phase=(time<9.75f ? 62+14*side : 92+9*rear)/15.f;
         int width=1024-(int)(570*dissolve);
         int height=width*352/768;
         int cy=300+(int)(134*dissolve);
-        rect(frame,0,0,1024,600,0x050910);
+        rect(frame,0,0,1024,600,0x080305);
         if (!studio_frame(frame,phase,(Rect){512-width/2,cy-height/2,width,height}))
             cinema_car(frame,ui);
-        unsigned dim=a15(1-film_ease((time-5.7f)/.38f));
-        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x050910,dim);
+        float light=film_ease((time-5.7f)/.6f)*film_ease(fabsf(time-9.75f)/.42f);
+        unsigned dim=a15(1-light);
+        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x080305,dim);
     }
-    rect(frame,28,573,790,2,0x203749);
-    rect(frame,28,573,(int)(790*time/CX_INTRO_SECONDS),2,0x71edf0);
+        if (time>=5.7f && time<cut) {
+            float show=film_ease((time-6)/.5f)*film_ease((cut-time)/.6f);
+            center(frame,512,24,NORMAL,blend(0x080305,0xff4651,a15(show)),
+                   time<9.75f?"H A N Z O    /    S D V":"P O W E R E D   B Y   Q N X");
+        }
+    rect(frame,28,573,790,2,0x522132);
+    rect(frame,28,573,(int)(790*time/CX_INTRO_SECONDS),2,0xff3040);
     suite_button(frame,ui,(Rect){874,548,132,43},"Skip intro",CX_SKIP,0,0);
     if (time>cut) {
         unsigned alpha=(unsigned)(256*dissolve);

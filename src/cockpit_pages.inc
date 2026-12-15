@@ -14,10 +14,10 @@ static const char *const suite_codes[] = {"--", "--", "C1101", "U0140", "P0A7E"}
 
 typedef struct { uint32_t bg, card, base, edge, accent, text, sub, shadow; } SuiteColors;
 static const SuiteColors themes[] = {
-    {0x050910,0x102431,0x09151f,0x294655,0x65e4e8,0xf1fbff,0xa3bdca,0x0c2932},
-    {0x101e29,0x203e50,0x152c39,0x496877,0x87f8ff,0xf4fcff,0xc7dfe8,0x183442},
-    {0x070e15,0x152e3b,0x0b1b26,0x294652,0x71edf0,0xedf6fc,0xa0b4bf,0x102d39},
-    {0x010509,0x0a1a25,0x041018,0x527385,0x56ffff,0xffffff,0xd4edf8,0x0a2631}
+    {0x090608,0x53101b,0x1b1014,0x793443,0xff5360,0xfff8f5,0xe4cbd0,0x350910},
+    {0x17090d,0x741326,0x31121b,0xa54555,0xff7678,0xfffaf4,0xf5d5d5,0x470711},
+    {0x080708,0x410e16,0x181315,0x60313b,0xff4955,0xfff9f7,0xd7c3c5,0x320911},
+    {0x030303,0x570313,0x10090b,0xc95c68,0xff777a,0xffffff,0xffeceb,0x45000b}
 };
 static SuiteColors c;
 
@@ -62,6 +62,9 @@ static void suite_glass(uint32_t *p, const CockpitSuite *ui, Rect r,
                         uint32_t fill, uint32_t edge, float near)
 {
     panel(p,r,fill,edge);
+    for (int i=1;i<r.h/3;++i)
+        rect(p,r.x+1,r.y+i,r.w-2,1,weather_color(fill,c.accent,36*(r.h-3*i)/r.h));
+    rect(p,r.x+2,r.y+1,r.w-4,1,blend(edge,c.text,3));
     if (near < .03f) return;
     int center_x = (int)fmaxf(r.x+2,fminf(r.x+r.w-2,ui->pointer_light_x));
     int center_y = (int)fmaxf(r.y+2,fminf(r.y+r.h-2,ui->pointer_light_y+suite_pointer_offset));
@@ -126,7 +129,11 @@ static void suite_button(uint32_t *p, CockpitSuite *ui, Rect r, const char *titl
     uint32_t edge = focused || held ? c.text : (on ? c.accent : c.edge);
     if (hovered && !held) rect(p, r.x + 3, r.y + r.h + 1, r.w - 6, 2, blend(c.bg, c.accent, 4));
     if (!ui->profiles[ui->profile].reduced) r.y -= (int)(near*3);
-    rect(p,r.x,r.y,r.w,r.h,blend(c.bg,top,on?13:7));
+    uint32_t enamel=blend(c.bg,top,on?13:7);
+    for (int y=0;y<r.h;++y) {
+        unsigned shine=(on?48:18)*(r.h-y)/r.h;
+        rect(p,r.x,r.y+y,r.w,1,weather_color(enamel,c.accent,shine));
+    }
     if (on || focused || hovered) {
         rect(p,r.x,r.y,r.w,1,edge);
         rect(p,r.x,r.y,2,r.h,edge);
@@ -481,20 +488,6 @@ static void suite_dash(uint32_t *p, CockpitSuite *ui, const CorexStatus *status,
     if (ui->route) suite_progress(p,(Rect){782,308,200,5},ui->route_progress,c.accent);
     else label(p,782,302,SMALL,c.sub,"Offline route library");
 
-    panel(p,(Rect){341,199,342,97},blend(c.bg,c.base,9),c.edge);
-    label(p,355,205,SMALL,c.sub,"ROAD CONDITIONS");
-    right(p,669,205,SMALL,c.text,weather.name);
-    suite_button(p,ui,(Rect){353,231,153,42},"Next scene",CX_WEATHER_NEXT,0,0);
-    if (!profile->reduced)
-        suite_button(p,ui,(Rect){513,231,158,42},ui->weather_paused?"Resume cycle":"Pause cycle",
-                     CX_WEATHER_AUTO,0,!ui->weather_paused);
-    else
-        right(p,670,249,SMALL,c.sub,"Manual scenes");
-    if (!ui->weather_paused && !profile->reduced) {
-        float progress = fmodf(ui->weather_time,CX_WEATHER_SECONDS)/CX_WEATHER_SECONDS;
-        rect(p,354,283,316,2,c.edge);
-        rect(p,354,283,(int)(316*progress),2,c.accent);
-    }
     int pill_width = threat ? 236 : 164;
     panel(p,(Rect){512-pill_width/2,89,pill_width,31},c.base,threat?signal:c.edge);
     center(p,512,94,SMALL,threat?signal:c.text,connected?suite_states[status->state%5]:"Telemetry offline");
@@ -937,7 +930,12 @@ static int studio_frame(uint32_t *pixels, float phase, Rect area)
         const unsigned char *row=src+(y*height/area.h)*width*3;
         for (int x=0;x<area.w;++x) {
             const unsigned char *rgb=row+3*(x*width/area.w);
-            dest[x]=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
+            // Grade the cool studio sweep without tinting the red paint or white decals.
+            uint32_t original=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
+            int cool=(int)rgb[2]-rgb[0];
+            unsigned light=rgb[1];
+            uint32_t ruby=((light*3/4)<<16)|((light/8)<<8)|(light/6);
+            dest[x]=cool>0?weather_color(original,ruby,cool>24?256:cool*10):original;
         }
     }
     return 1;
@@ -948,16 +946,16 @@ static void vehicle_lab(uint32_t *p, CockpitSuite *ui, const CorexStatus *s, int
     const char *tabs[] = {"Update", "Occupants", "Zones", "Digital twin", "V2X guard"};
     for (int y=176; y<558; ++y) {
         unsigned depth=a15(.55f*(1-abs(y-365)/200.f));
-        rect(p,0,y,COCKPIT_W,1,blend(0x070e15,0x142c38,depth));
+        rect(p,0,y,COCKPIT_W,1,blend(c.bg,c.card,depth));
     }
     for (int i=0; i<5; ++i)
         suite_button(p,ui,(Rect){26+i*196,187,188,44},tabs[i],COREX_LAB,100+i,ui->lab_tab==(unsigned)i);
     const CxProfile profile=ui->profiles[ui->profile];
     float phase=profile.reduced ? 0 : ui->seconds;
-    rect(p,26,244,470,307,0x0b1821);
-    rect(p,510,244,488,307,0x0b1821);
-    rect(p,26,244,470,1,0x325161);
-    rect(p,510,244,488,1,0x325161);
+    rect(p,26,244,470,307,c.base);
+    rect(p,510,244,488,307,c.base);
+    rect(p,26,244,470,1,c.edge);
+    rect(p,510,244,488,1,c.edge);
     label(p,46,258,SMALL,c.accent,"HANZO    /    QNX 8    /    DIGITAL TWIN");
     right(p,475,260,SMALL,connected?0x7de5bd:AMBER,connected?"IPC ONLINE":"OFFLINE");
     if (!studio_frame(p,phase,(Rect){45,284,432,200}))
@@ -971,7 +969,7 @@ static void vehicle_lab(uint32_t *p, CockpitSuite *ui, const CorexStatus *s, int
     const char *titles[]={"Behavior update","Driver presets","Body controller","Battery forecast","Message integrity"};
     int slide=(int)((1-ui->entry)*22);
     label(p,532+slide,261,LARGE,c.text,titles[ui->lab_tab]);
-    rect(p,532,306,35+(int)(ui->entry*52),2,0xff804f);
+    rect(p,532,306,35+(int)(ui->entry*52),2,c.accent);
     const char *actions[3]={0};
     int command=COREX_LAB, first=1;
     unsigned active=0;
@@ -1154,7 +1152,7 @@ static void suite_settings(uint32_t *p, CockpitSuite *ui, int connected, int off
             suite_button(p, ui, (Rect){46, y + 82 + (int)i * 70, 490, 53}, suite_profile_names[i], CX_PROFILE, (int)i, ui->profile == i);
         suite_card(p, ui, (Rect){572, y, 428, 342});
         suite_caption(p, 593, y + 17, "Display & motion", "Changes are saved with the current profile");
-        const char *const variants[] = {"Deep blue","Glacier","Midnight","High contrast"};
+        const char *const variants[] = {"Carmine","Ruby","Carbon","High contrast"};
         for (unsigned i=0; i<CX_THEME_COUNT; ++i) {
             Rect option = {593+(int)(i%2)*196,y+76+(int)(i/2)*49,184,43};
             suite_button(p,ui,option,variants[i],CX_THEME,(int)i,profile->theme==i);
@@ -1164,6 +1162,10 @@ static void suite_settings(uint32_t *p, CockpitSuite *ui, int connected, int off
         snprintf(bright, sizeof(bright), "%u%%", profile->brightness);
         suite_slider(p, ui, (Rect){594, y + 199, 386, 39}, "UI brightness", bright, profile->brightness / 100.0f, CX_BRIGHT);
         suite_toggle(p, ui, (Rect){594, y + 261, 386, 47}, "Reduced motion", CX_MOTION, 0, profile->reduced);
+        suite_button(p,ui,(Rect){46,y+275,236,46},"Next scene",CX_WEATHER_NEXT,0,0);
+        if (!profile->reduced)
+            suite_button(p,ui,(Rect){294,y+275,242,46},ui->weather_paused?"Resume cycle":"Pause cycle",
+                         CX_WEATHER_AUTO,0,ui->weather_paused);
     } else if (tab == 1) {
         suite_card(p, ui, (Rect){26, y, 495, 345});
         suite_caption(p, 45, y + 15, "Phone & internet", "Bluetooth and projection use bench services");
@@ -1293,7 +1295,7 @@ static void suite_overview(uint32_t *p,CockpitSuite *ui,const CorexStatus *s,int
     label(p,26,90,SMALL,c.accent,"HANZO    /    DIGITAL COCKPIT");
     label(p,24,114,TITLE,c.text,"Vehicle overview");
     right(p,996,91,SMALL,c.sub,"QNX OS 8.0    /    ARM64");
-    right(p,996,122,NORMAL,connected?0x71edf0:AMBER,connected?"Simulator online":"Supervisor offline");
+    right(p,996,122,NORMAL,connected?c.accent:AMBER,connected?"Simulator online":"Supervisor offline");
     rect(p,24,163,976,1,c.edge);
     char value[72];
     label(p,26,192,SMALL,c.sub,"SPEED   /   KM/H");

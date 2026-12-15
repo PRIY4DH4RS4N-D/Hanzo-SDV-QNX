@@ -1,16 +1,16 @@
 # HANZO SDV
 
-An on-device software-defined vehicle cockpit for QNX 8 on Raspberry Pi 4. The midnight and ice interface runs natively through QNX Screen. A separate 50 ms supervisor receives four simulated zone heartbeats through QNX message passing and publishes telemetry to the cockpit. The display accepts QNX multitouch, mouse and keyboard input.
+An on-device software-defined vehicle cockpit for QNX 8 on Raspberry Pi 4. The metallic red interface runs natively through QNX Screen. A separate 50 ms supervisor receives four simulated zone heartbeats through QNX message passing and publishes telemetry to the cockpit. The display accepts QNX multitouch, mouse and keyboard input.
 
 ## Launch and drive modes
 
-The 15-second opening reveals the HANZO wordmark, pulses the coupe's headlamps in a dark studio, orbits the car and dissolves into the moving highway. Use **Skip intro**, Space or Enter to go straight to the dashboard. Use **Overview → Replay intro** to watch again.
+The 15-second opening reveals the HANZO wordmark, pulses the coupe's headlamps in a dark studio, tracks along the QNX door and cuts to the rear lights and dissolves into the moving highway. Use **Skip intro**, Space or Enter to go straight to the dashboard. Use **Overview → Replay intro** to watch again.
 
 The Blender renders in `assets/studio` are included in the build. To regenerate them on Windows, install Blender's Python module with `python -m pip install bpy==4.3.0 Pillow` using Python 3.11. Run `python scripts/render-hanzo.py` and `python scripts/render-hanzo.py --road`. Copy the resulting `hanzo-hd.rgb` and `road-coupe.rgba` from `build/review/studio` into `assets/studio`. See the [VisionDrive guide](visiondrive/README.md) for on-device inference and deployment.
 
 The dashboard puts speed on the left, battery and route on the right, and animated traffic on the centre road. **Drive modes**, **Vehicle studio** and **Valet parking** are one tap away. Orbit the coupe in the studio with drag, pinch, zoom controls or **Auto orbit**. The [feature guide](docs/cockpit-features.md) covers the bench scenarios and controls.
 
-The **Road conditions** panel cycles through Daylight, Twilight, Night, Winter, Autumn and Rain. Each scene takes ten seconds, including a crossfade into the next. **Next scene** advances the sequence and **Pause cycle** freezes it. Pointer proximity lights the glass controls and subtly shifts their labels. Reduced motion uses manual scene selection and suppresses the particles and hover motion.
+The highway cycles through Daylight, Twilight, Night, Winter, Autumn and Rain. Each scene takes ten seconds, including a crossfade into the next. In **Settings ? Profiles**, **Next scene** advances the sequence and **Pause cycle** freezes it. Pointer proximity lights the glass controls and subtly shifts their labels. Reduced motion uses manual scene selection and suppresses the particles and hover motion.
 
 ## Automated valet parking
 
@@ -88,6 +88,6 @@ The Pi Camera Module 2 can be assessed separately. The front sensor view in this
 
 The coupe, traffic and parking vehicles use native depth-tested 3D meshes from `scripts/make-coupe-mesh.py`. The coupe has geometry for both QNX door wordmarks. The side reveal and full orbit use the Blender studio sequence, and the dashboard camera is wide enough to keep the rear tyres above the shortcuts. Cars, motorcycles, vans and box trucks move through two perspective lanes at different speeds. The 3D renderer shades their body curves and lights independently of the weather backdrop.
 
-Choose Deep blue, Glacier, Midnight or High contrast under **Settings ? Profiles**. All four use ice-blue accents. In all six weather scenes, distance drives the scenery parallax, roadside reflectors and lane stripes together. Reduced motion freezes this travel.
+Choose Carmine, Ruby, Carbon or High contrast under **Settings ? Profiles**. All four use metallic red accents. In all six weather scenes, distance drives the scenery parallax, roadside reflectors and lane stripes together. Reduced motion freezes this travel.
 
 The weather plates in `assets/track-day.png`, `assets/track-winter.png`, `assets/track-autumn.png` and `assets/track-rain.png` were made with built-in ImageGen. Each prompt used the dusk track as the edit target and kept the wide camera fixed, with the vanishing point at 50% horizontally and 65% vertically. Requested changes were clear sunny daylight, snowy banks and blue-gray fog, copper autumn vegetation, and storm clouds over wet asphalt. `scripts/make-cockpit-weather.py` packs the local plates into the native renderer.
