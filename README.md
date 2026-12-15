@@ -160,6 +160,10 @@ Select **Assist → Road footage → Full screen** for the detector. Open **Heal
 
 [Detailed cockpit manual](docs/cockpit.md) · [Feature guide](docs/cockpit-features.md) · [Perception guide](visiondrive/README.md)
 
+## Contributors
+
+[PRIY4DH4RS4N-D](https://github.com/PRIY4DH4RS4N-D) developed HANZO SDV with assistance from **OpenAI Codex** throughout implementation. See the [contribution details](CONTRIBUTORS.md) and [public attribution record](.env/attribution.env).
+
 ## License
 
 The original HANZO SDV software and documentation are available under the [MIT License](LICENSE). Third-party assets and dependencies retain their respective licenses.

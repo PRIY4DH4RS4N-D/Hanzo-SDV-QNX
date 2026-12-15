@@ -4,3 +4,10 @@
 __pycache__/
 *.log
 *.blend1
+
+# Keep local environment files private except the public attribution record.
+.env
+.env.*
+!/.env/
+/.env/*
+!/.env/attribution.env
