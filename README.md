@@ -1,6 +1,6 @@
 # HANZO SDV
 
-An on-device software-defined vehicle cockpit for QNX 8 on Raspberry Pi 4. The Wine / Sand interface runs natively through QNX Screen. A separate 50 ms supervisor receives four simulated zone heartbeats through QNX message passing and publishes telemetry to the cockpit. The display accepts QNX multitouch, mouse and keyboard input.
+An on-device software-defined vehicle cockpit for QNX 8 on Raspberry Pi 4. The midnight and ice interface runs natively through QNX Screen. A separate 50 ms supervisor receives four simulated zone heartbeats through QNX message passing and publishes telemetry to the cockpit. The display accepts QNX multitouch, mouse and keyboard input.
 
 ## Launch and drive modes
 
@@ -86,8 +86,8 @@ The Pi Camera Module 2 can be assessed separately. The front sensor view in this
 
 ## Cockpit artwork
 
-The coupe, traffic and parking vehicles use native depth-tested 3D meshes from `scripts/make-coupe-mesh.py`. The coupe has geometry for both QNX door wordmarks. The intro and the dashboard use the same coupe model, and the dashboard camera is wide enough to keep the rear tyres above the shortcuts. Cars, motorcycles, vans and box trucks move through two perspective lanes at different speeds. The 3D renderer shades their body curves and lights independently of the weather backdrop.
+The coupe, traffic and parking vehicles use native depth-tested 3D meshes from `scripts/make-coupe-mesh.py`. The coupe has geometry for both QNX door wordmarks. The side reveal and full orbit use the Blender studio sequence, and the dashboard camera is wide enough to keep the rear tyres above the shortcuts. Cars, motorcycles, vans and box trucks move through two perspective lanes at different speeds. The 3D renderer shades their body curves and lights independently of the weather backdrop.
 
-Choose Wine / Sand, Orange / Milk, Plum / Milk or Forest / Leaf under **Settings ? Profiles**.
+Choose Deep blue, Glacier, Midnight or High contrast under **Settings ? Profiles**. All four use ice-blue accents. In all six weather scenes, distance drives the scenery parallax, roadside reflectors and lane stripes together. Reduced motion freezes this travel.
 
 The weather plates in `assets/track-day.png`, `assets/track-winter.png`, `assets/track-autumn.png` and `assets/track-rain.png` were made with built-in ImageGen. Each prompt used the dusk track as the edit target and kept the wide camera fixed, with the vanishing point at 50% horizontally and 65% vertically. Requested changes were clear sunny daylight, snowy banks and blue-gray fog, copper autumn vegetation, and storm clouds over wet asphalt. `scripts/make-cockpit-weather.py` packs the local plates into the native renderer.

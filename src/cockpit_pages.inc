@@ -14,10 +14,10 @@ static const char *const suite_codes[] = {"--", "--", "C1101", "U0140", "P0A7E"}
 
 typedef struct { uint32_t bg, card, base, edge, accent, text, sub, shadow; } SuiteColors;
 static const SuiteColors themes[] = {
-    {0x1a1016,0x7f011f,0x2e1721,0x8d4553,0xf5ebd0,0xf5ebd0,0xe0c9b5,0x381932},
-    {0x17100e,0x67301f,0x2b1815,0xa64f32,0xec5e27,0xfdfdf1,0xf1cab7,0x3d2115},
+    {0x050910,0x102431,0x09151f,0x294655,0x65e4e8,0xf1fbff,0xa3bdca,0x0c2932},
+    {0x101e29,0x203e50,0x152c39,0x496877,0x87f8ff,0xf4fcff,0xc7dfe8,0x183442},
     {0x070e15,0x152e3b,0x0b1b26,0x294652,0x71edf0,0xedf6fc,0xa0b4bf,0x102d39},
-    {0x0b1c15,0x064734,0x102d22,0x377353,0xe0ffc2,0xe0ffc2,0xc7ded2,0x064734}
+    {0x010509,0x0a1a25,0x041018,0x527385,0x56ffff,0xffffff,0xd4edf8,0x0a2631}
 };
 static SuiteColors c;
 
@@ -179,7 +179,14 @@ static void suite_tabs(uint32_t *p, CockpitSuite *ui, const char *title, const c
     float phase=ui->profiles[ui->profile].reduced ? 0 : ui->seconds;
     studio_frame(p,phase,(Rect){20,81,166,77});
     rect(p,26,170,972,1,c.edge);
-    rect(p,26,169,(int)(972*ui->entry),3,c.accent);
+    float reveal=1-(1-ui->entry)*(1-ui->entry);
+    int active=999-(int)(tabs-ui->tab[ui->page])*step;
+    int length=(int)(bw*reveal);
+    rect(p,active+(bw-length)/2,169,length,3,c.accent);
+    if (!ui->profiles[ui->profile].reduced && length>24) {
+        int glint=(int)((length-22)*(.5f+.5f*sinf(phase*2)));
+        rect(p,active+(bw-length)/2+glint,169,22,3,c.text);
+    }
     label(p, 198, 92, SMALL, c.accent, "HANZO   /   QNX 8");
     label(p, 198, 116, NORMAL, c.text, title);
     for (unsigned i = 0; i < tabs; ++i)
@@ -388,7 +395,7 @@ static void suite_dash(uint32_t *p, CockpitSuite *ui, const CorexStatus *status,
     float speed = connected ? motion.speed_kmh : 0;
 
     DrivingWeather weather = weather_view(p,ui);
-    float metres = profile->reduced ? 0 : (status->distance_mm%4000000u)*.001f;
+    float metres = (float)ui->traffic_metres;
     float turn = .23f*sinf(metres*.008f);
     for (int stripe = 0; stripe < 27; ++stripe) {
         float z = 6.9f + stripe*6 - fmodf(metres,6), end = z+2.9f;
@@ -399,6 +406,18 @@ static void suite_dash(uint32_t *p, CockpitSuite *ui, const CorexStatus *status,
     }
     for (int side = -1; side <= 1; side += 2)
         for (int i = 0; i < 34; ++i) lane_mark(p,side*6.35f,6.6f+4*i,4,turn,0x64627a);
+    // Roadside delineators share the lane projection and odometry.
+    for (int i=7;i>=0;--i) {
+        float z=8+16*i-fmodf(metres,16);
+        if (z<7) continue;
+        for (int side=-1;side<=1;side+=2) {
+            Point foot=road_point(side*6.85f,z,turn);
+            int h=(int)(500/z),w=1+h/12;
+            rect(p,foot.x-w/2,foot.y-h,w,h,blend(weather.lane,0x14202d,6));
+            rect(p,foot.x-w/2,foot.y-h+h/7,w,1+h/4,0x121c25);
+            rect(p,foot.x-w/2,foot.y-h+h/5,w,1+h/9,side<0?0xffaf60:weather.lane);
+        }
+    }
     if (connected) suite_traffic(p,ui,weather,turn);
     if (connected && status->sample.distance_m >= 0) {
         float z = fmaxf(9,status->sample.distance_m+8.f);
@@ -1135,7 +1154,7 @@ static void suite_settings(uint32_t *p, CockpitSuite *ui, int connected, int off
             suite_button(p, ui, (Rect){46, y + 82 + (int)i * 70, 490, 53}, suite_profile_names[i], CX_PROFILE, (int)i, ui->profile == i);
         suite_card(p, ui, (Rect){572, y, 428, 342});
         suite_caption(p, 593, y + 17, "Display & motion", "Changes are saved with the current profile");
-        const char *const variants[] = {"Wine / Sand","Orange / Milk","Midnight / Ice","Forest / Leaf"};
+        const char *const variants[] = {"Deep blue","Glacier","Midnight","High contrast"};
         for (unsigned i=0; i<CX_THEME_COUNT; ++i) {
             Rect option = {593+(int)(i%2)*196,y+76+(int)(i/2)*49,184,43};
             suite_button(p,ui,option,variants[i],CX_THEME,(int)i,profile->theme==i);
@@ -1309,7 +1328,6 @@ void cx_draw(uint32_t *p, CockpitSuite *ui, const CorexStatus *status, int conne
     const CxProfile *profile = &ui->profiles[ui->profile];
     suite_pointer_offset = 0;
     c = suite_palette(ui->previous_theme, ui->next_theme, a15(ui->theme_mix));
-    if (ui->page==CX_HEALTH && ui->tab[CX_HEALTH]==4) c=themes[2];
     if (ui->launch_stage) {
         ui->spots_count=0;
         if (ui->launch_stage == 1) {

@@ -49,17 +49,37 @@ static DrivingWeather weather_view(uint32_t *p, const CockpitSuite *ui)
         levels[layer] = level;
     }
 
+    // Two staggered outward passes hide the texture reset at zero opacity.
+    // Keep the skyline steady and accelerate the ground towards the viewer.
+    float metres=(float)ui->traffic_metres;
+    float cycle=fmodf(metres/52.f,1.f);
+    float drift=12*sinf(metres*.008f);
     for (int y=0; y<546; ++y) {
-        int source_row = y*WEATHER_H/546*WEATHER_W;
-        const uint16_t *first = a->plate+source_row, *second = b->plate+source_row;
-        uint32_t *dest = p+y*COCKPIT_W;
-        if (!mix) {
-            for (int x=0; x<COCKPIT_W; ++x) dest[x] = palette[0][first[x*WEATHER_W/COCKPIT_W]];
-        } else {
-            for (int x=0; x<COCKPIT_W; ++x) {
-                int u = x*WEATHER_W/COCKPIT_W;
-                dest[x] = weather_color(palette[0][first[u]],palette[1][second[u]],mix);
+        float depth=fminf(1,fmaxf(0,(y-270)/185.f));
+        float strength=.018f+.21f*depth*depth;
+        float phase=cycle-floorf(cycle*2)*.5f;
+        float t=phase*2;
+        unsigned weight=(unsigned)(256*t*t*(3-2*t));
+        int u[2],step[2],row[2];
+        for (int k=0;k<2;++k) {
+            float zoom=1-strength*(phase+.5f*(1-k));
+            step[k]=(int)(65536*zoom*WEATHER_W/COCKPIT_W);
+            u[k]=(int)(65536*(WEATHER_W*.5f+drift))-512*step[k];
+            row[k]=(int)((348+(y-348)*zoom)*WEATHER_H/546)*WEATHER_W;
+        }
+        uint32_t *dest=p+y*COCKPIT_W;
+        for (int x=0;x<COCKPIT_W;++x) {
+            uint32_t samples[2];
+            for (int k=0;k<2;++k) {
+                int col=u[k]>>16;
+                u[k]+=step[k];
+                if (col<0) col=-col;
+                if (col>=WEATHER_W) col=2*WEATHER_W-1-col;
+                int index=row[k]+col;
+                samples[k]=palette[0][a->plate[index]];
+                if (mix) samples[k]=weather_color(samples[k],palette[1][b->plate[index]],mix);
             }
+            dest[x]=weather_color(samples[0],samples[1],weight);
         }
     }
     return (DrivingWeather){mix<128?a->name:b->name,NULL,

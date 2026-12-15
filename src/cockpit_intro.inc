@@ -32,35 +32,46 @@ static void cinema_motes(uint32_t *p, float time, unsigned strength)
         if ((unsigned)x>=COCKPIT_W) continue;
         uint32_t base = p[y*COCKPIT_W+x];
         unsigned glow = (unsigned)(4*phase*(1-phase)*strength);
-        rect(p,x,y,1+i%3,1+i%2,blend(base,0xee8d66,glow));
+        rect(p,x,y,1+i%3,1+i%2,blend(base,0x9dedff,glow));
     }
 }
 
 static void cinema_title(uint32_t *p, float time)
 {
-    uint32_t black = 0x08060c, wine = 0x7f011f;
-    float arrival = film_ease((time-.27f)/1.16f);
-    float departure = film_ease((3.4f-time)/.62f);
-    float visibility = arrival*departure;
-    unsigned alpha = a15(visibility);
-    rect(p,0,0,1024,600,black);
-    int pass = (int)(time*335)-412;
-    for (int y=60; y<543; ++y) {
-        float gain = fmaxf(0,1-abs(y-307)/253.f);
-        rect(p,0,y,1024,1,weather_color(black,wine,(unsigned)(gain*gain*95*visibility)));
-        for (int band=0; band<5; ++band) {
-            int x = pass+band*218-y/2;
-            rect(p,x,y,82-band*9,1,weather_color(black,wine,(unsigned)(gain*visibility*(132-band*18))));
-            rect(p,x+3,y,2,1,blend(black,0xf86a4c,a15(gain*visibility*.55f)));
+    static uint32_t mask[COCKPIT_W*COCKPIT_HGT];
+    static int ready;
+    if (!ready) {
+        center(mask,430,237,WORDMARK,0xffffff,"HANZO");
+        center(mask,640,237,WORDMARK,0xffffff,"SDV");
+        ready=1;
+    }
+    const float arrive=film_ease(time/1.55f);
+    const float fade=film_ease(time/.25f)*film_ease((3.4f-time)/.55f);
+    const float scale=.23f+.77f*arrive;
+    const unsigned solid=a15(film_ease((time-1.05f)/.8f));
+    rect(p,0,0,1024,600,0x050910);
+    if (solid<15) studio_frame(p,time*3,(Rect){0,64,1024,470});
+    int sweep=(int)(time*566)-670;
+    for (int y=0;y<600;++y) {
+        int sy=289+(int)((y-289)*scale);
+        int shine=sweep-y/3;
+        for (int x=0;x<1024;++x) {
+            int sx=512+(int)((x-512)*scale);
+            unsigned coverage=mask[sy*1024+sx]&255;
+            uint32_t *pixel=p+y*1024+x;
+            if (!coverage) { *pixel=0x050910; continue; }
+            uint32_t metal=blend(0x87b4c7,0xf1ffff,a15(1-fabsf(y-262.f)/135.f));
+            uint32_t fill=blend(*pixel,metal,solid);
+            fill=blend(fill,0xffffff,a15(1-abs(x-shine)/65.f));
+            *pixel=blend(0x050910,fill,a15(fade*coverage/255.f));
         }
     }
-    cinema_motes(p,time,a15(visibility*.7f));
-    int offset = (int)((1-arrival)*55);
-    center(p,512,212+offset,WORDMARK,blend(black,0xf5ebd0,alpha),"HANZO");
-    center(p,512,324+offset,NORMAL,blend(black,0xe5b9a3,alpha),"S D V     /     P O W E R E D   B Y   Q N X");
-    int rail = (int)(224*arrival);
-    rect(p,512-rail,202+offset,rail*2,2,blend(black,0xca3b50,alpha));
-    rect(p,512-rail,365+offset,rail*2,1,blend(black,0xca3b50,alpha));
+    unsigned accent=a15(arrive*fade);
+    int span=(int)(236*arrive);
+    rect(p,512-span,212,2*span,3,blend(0x050910,0x68edee,accent));
+    rect(p,512-span,355,2*span,3,blend(0x050910,0x68edee,accent));
+    center(p,512,379,NORMAL,blend(0x050910,0xe5fbff,accent),"P O W E R E D   B Y   Q N X");
+    cinema_motes(p,time,accent/2);
 }
 
 static void cinema_stage(uint32_t *p, float time, float light)
@@ -69,14 +80,14 @@ static void cinema_stage(uint32_t *p, float time, float light)
     int sweep = 508+(int)(312*sinf(time*.88f));
     for (int y=0; y<600; ++y) {
         float horizon = fmaxf(0,1-abs(y-360)/300.f);
-        uint32_t base = weather_color(ink,0x391826,(unsigned)(105*horizon*light));
+        uint32_t base = weather_color(ink,0x112c38,(unsigned)(105*horizon*light));
         int reach = 175+(int)(260*horizon);
         rect(p,0,y,1024,1,base);
         int left = fmaxf(0,sweep-reach), right = fminf(1024,sweep+reach);
         float inv = 1.f/reach, intensity = light*horizon*104;
         for (int x=left; x<right; ++x) {
             float falloff = 1-abs(x-sweep)*inv;
-            p[y*COCKPIT_W+x] = weather_color(base,0x744459,(unsigned)(intensity*falloff*falloff));
+            p[y*COCKPIT_W+x] = weather_color(base,0x236578,(unsigned)(intensity*falloff*falloff));
         }
     }
 }
@@ -136,7 +147,7 @@ static void cinema_car(uint32_t *p, const CockpitSuite *ui)
     int contact = shot.origin.y + (int)(shot.scale*(4+104*sinf(shot.pitch)*fabsf(cosf(shot.yaw))));
     coupe_contact_shadow(p,(Point){512,contact},(int)(shot.scale*64),(int)(shot.scale*8));
     render_vehicle(p,&coupe_mesh,ui,shot);
-    cinema_bloom(p,259,time<8.8f?0xff7685:0xff312e);
+    cinema_bloom(p,259,time<8.8f?0x93ecff:0xff312e);
     cinema_motes(p,time,a15(glow*.47f));
     for (int i=0; i<3; ++i) {
         float fade = film_ease((time-3.4f)/.8f);
@@ -147,27 +158,40 @@ static void cinema_car(uint32_t *p, const CockpitSuite *ui)
 static void suite_intro(uint32_t *p, CockpitSuite *ui)
 {
     static uint32_t film[COCKPIT_W*COCKPIT_HGT];
-    const float time = ui->launch_time;
-    const float cut = CX_INTRO_SECONDS-CX_INTRO_DISSOLVE;
-    Rect skip = {874,555,132,43};
-    if (time<=cut) {
-        if (time<3.4f) cinema_title(p,time);
-        else if (time<5.85f) cinema_car(p,ui);
-        else {
-            rect(p,0,0,1024,600,0x070e15);
-            if (!studio_frame(p,time-5.85f,(Rect){0,62,1024,474})) cinema_car(p,ui);
-            label(p,28,21,NORMAL,0x71edf0,"HANZO   /   QNX 8");
-        }
-        rect(p,28,563,173,2,0x381932);
-        rect(p,28,563,(int)(173*time/cut),2,0xec5e27);
-        suite_button(p,ui,skip,"Skip intro",CX_SKIP,0,0);
+    const float time=ui->launch_time;
+    const float cut=CX_INTRO_SECONDS-CX_INTRO_DISSOLVE;
+    const float dissolve=film_ease((time-cut)/CX_INTRO_DISSOLVE);
+    uint32_t *frame=time>cut ? film : p;
+    if (time<3.4f) {
+        cinema_title(frame,time);
+    } else if (time<5.7f) {
+        cinema_car(frame,ui);
+        unsigned dim=a15(film_ease((time-5.32f)/.38f));
+        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x050910,dim);
     } else {
-        rect(film,0,0,1024,600,0x070e15);
-        if (!studio_frame(film,time-5.85f,(Rect){0,62,1024,474})) cinema_car(film,ui);
-        label(film,28,21,NORMAL,0x71edf0,"HANZO   /   QNX 8");
-        suite_button(film,ui,skip,"Skip intro",CX_SKIP,0,0);
-        unsigned progress = (unsigned)(256*film_ease((time-cut)/CX_INTRO_DISSOLVE)+.001f);
-        for (int i=0; i<COCKPIT_W*COCKPIT_HGT; ++i)
-            p[i] = weather_color(film[i],p[i],progress);
+        // Camera samples start at 1.02 radians. Frame 101 faces the rear.
+        float phase;
+        if (time<7.65f) {
+            float side=film_ease((time-5.7f)/1.95f);
+            phase=(58+43*side)/15.f;
+        } else {
+            float travel=film_ease((time-7.65f)/(cut-7.65f));
+            phase=101.f/15.f+8*travel;
+        }
+        int width=1024-(int)(570*dissolve);
+        int height=width*352/768;
+        int cy=300+(int)(134*dissolve);
+        rect(frame,0,0,1024,600,0x050910);
+        if (!studio_frame(frame,phase,(Rect){512-width/2,cy-height/2,width,height}))
+            cinema_car(frame,ui);
+        unsigned dim=a15(1-film_ease((time-5.7f)/.38f));
+        if (dim) for (int j=0;j<1024*600;++j) frame[j]=blend(frame[j],0x050910,dim);
+    }
+    rect(frame,28,573,790,2,0x203749);
+    rect(frame,28,573,(int)(790*time/CX_INTRO_SECONDS),2,0x71edf0);
+    suite_button(frame,ui,(Rect){874,548,132,43},"Skip intro",CX_SKIP,0,0);
+    if (time>cut) {
+        unsigned alpha=(unsigned)(256*dissolve);
+        for (int j=0;j<1024*600;++j) p[j]=weather_color(film[j],p[j],alpha);
     }
 }

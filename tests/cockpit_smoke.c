@@ -95,6 +95,26 @@ static void test_intro_handoff_and_traffic(const CorexStatus *status)
     ui.profiles[0].reduced = 1;
     cx_tick(&ui,status,1,2.f);
     assert(ui.traffic_seconds==2);
+    double held=ui.traffic_metres;
+    assert(held>36 && held<37);
+    CorexStatus stopped=*status;
+    stopped.speed_tenths=0;
+    CockpitSuite scene=ui;
+    scene.profiles[0].reduced=0;
+    cx_tick(&scene,&stopped,1,1.f);
+    assert(scene.traffic_metres==held);
+    for (unsigned i=0;i<CX_WEATHER_COUNT;++i) {
+        scene.weather_time=i*CX_WEATHER_SECONDS;
+        scene.traffic_metres=0;
+        cx_draw(pixels,&scene,status,1,motion);
+        uint32_t strip[200];
+        for (int x=0;x<200;++x) strip[x]=pixels[365*COCKPIT_W+x];
+        scene.traffic_metres=17;
+        cx_draw(pixels,&scene,status,1,motion);
+        int changed=0;
+        for (int x=0;x<200;++x) changed+=strip[x]!=pixels[365*COCKPIT_W+x];
+        assert(changed>20);
+    }
     ui.profiles[0].reduced = 0;
     cx_action(&ui,CX_THEME,CX_THEME_COUNT-1,status);
     assert(ui.profiles[0].theme==CX_THEME_COUNT-1);
