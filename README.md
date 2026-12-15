@@ -1,4 +1,4 @@
-﻿![HANZO SDV on QNX 8](docs/media/hanzo.svg)
+![HANZO SDV on QNX 8](docs/media/hanzo.svg)
 
 # HANZO SDV
 
@@ -7,6 +7,44 @@
 What happens when a vehicle update fails while the cockpit is running? HANZO lets you install a simulated performance update, inject a faulty patch and watch the QNX supervisor restore the last working limits. A separate C++ process runs object detection on recorded road video on the same Raspberry Pi 4.
 
 [![Live QNX cockpit showing the highway simulation](docs/media/dashboard.jpg)](docs/media/HANZO-SDV-QNX.mp4)
+
+## QNX results at a glance
+
+**[Engineering evaluation](docs/evaluation.md)** ? [Raw QNX checks](docs/validation/pi-check.txt) ? [Clean build tests](docs/validation/host.txt) ? [ARM64 programs](prebuilt/qnx8-aarch64) ? [File hashes](docs/validation/sha256.txt)
+
+| Layer | Result | Evaluation boundary |
+|---|---|---|
+| QNX services | 8 of 8 scenario and drive checks passed on Pi 4B | 50 ms configured supervisor tick, four logical zones, 500 ms stale threshold |
+| Fault handling | Losing the rear zone cleared bit 2 and speed reached 0 km/h | Simulator injected the fault. Recovery restored all four zones and 66 km/h |
+| Runtime updates | 66 to 74 km/h, then recovery to 74 km/h | In-memory package and failed update simulation |
+| On-device AI | 1,824 frames in 182.317 s, mean detector call 75.38 ms | Paced replay at 10 FPS. CPU usage averaged about 1.95 cores for the perception process |
+| Host regression | 20 layouts, 136 index destinations and 3 perception tests passed | Host tests are separate from QNX hardware results |
+
+<details>
+<summary><b>Review without QNX or prepare a Pi installation</b></summary>
+
+A complete clone includes the source, generated headers, Blender assets, validation results and four prebuilt QNX programs. Run these commands from the repository root with Python 3.9 or newer.
+
+```sh
+python scripts/review.py
+python scripts/review.py --stage
+```
+
+The first command checks recorded evidence. The second assembles the simulator in `build/hanzo-pi`. For recorded perception, run the [model](visiondrive/fetch-model.ps1) and [road](visiondrive/fetch-road.ps1) download scripts first, then use `python scripts/review.py --road build/visiondrive/wonju-road.mp4` instead of the simulator-only staging command.
+
+Copy the staged folder to a new directory on your QNX 8 ARM64 Pi. Substitute its actual address.
+
+```sh
+scp -r build/hanzo-pi qnxuser@PI_ADDRESS:~/hanzo-review
+ssh qnxuser@PI_ADDRESS
+cd ~/hanzo-review
+sh start.sh test
+sh start.sh drive
+```
+
+Exit the drive view before using `sh start.sh road` with the perception bundle. The Pi needs QNX Screen, and the road path additionally requires target FFmpeg and TensorFlow Lite. The proprietary OS, SDK, pretrained model and source video remain external. The rebuild and staging checks passed on Windows. These new binaries still need an independent Pi run.
+
+</details>
 
 ## Demo guide
 

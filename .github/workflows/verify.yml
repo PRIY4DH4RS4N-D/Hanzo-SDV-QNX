@@ -1,0 +1,13 @@
+name: Evidence and portable tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/review.py --stage
+      - run: |
+          g++ -std=c++17 -Ivisiondrive/include visiondrive/tests/test_visiondrive.cpp visiondrive/src/{adas_analyzer,lane_detector,tracker}.cpp -o build/vision-tests
+          ./build/vision-tests

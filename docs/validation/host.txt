@@ -1,0 +1,7 @@
+PASS weather timing, manual advance, pause, wrap and pointer response
+PASS native flank and rear subframe motion
+PASS traffic travel, palette selection, viewport proportions and cinematic handoff
+PASS ignition, drive chooser and 136 feature index destinations
+PASS 20 layouts, gestures, quick access, profiles, snapshots, media and OTA
+PASS cruise, obstacle stop, zone timeout, thermal limit, recovery, and cockpit hit areas
+VisionDrive unit tests passed (3/3).
